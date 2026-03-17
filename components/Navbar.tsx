@@ -5,8 +5,8 @@ import { Input } from "./ui/input";
 
 export default function Navbar() {
   return (
-    <nav className="sticky top-0 z-50 bg-white border-b-2 border-black px-6 py-4">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-8">
+    <nav className="sticky top-0 z-50 bg-white border-b-2 border-black py-4">
+      <div className="max-w-[1600px] mx-auto flex items-center justify-between gap-8 px-6">
         <Link href="/" className="flex items-center gap-2 group">
           <div className="bg-brand border-2 border-black p-1.5 rounded-lg shadow-[3px_3px_0px_black]">
             <ShoppingBag className="w-6 h-6" />

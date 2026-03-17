@@ -1,7 +1,8 @@
 "use client"
 import React, { useState } from 'react';
-import { ShoppingCart, MessageCircle, Heart, Share2, ShieldCheck } from 'lucide-react';
+import { ShoppingCart, MessageCircle, Heart, Share2, ShieldCheck, Star, ArrowUpRight, BadgeCheck } from 'lucide-react';
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export default function ProductDetail() {
   const [selectedImg, setSelectedImg] = useState(0);
@@ -47,6 +48,7 @@ export default function ProductDetail() {
             </h1>
           </header>
 
+          {/* Price & Action Box */}
           <div className="neo-card p-8 bg-white border-[3px] flex flex-col gap-6">
             <div className="flex justify-between items-end">
               <div>
@@ -65,6 +67,39 @@ export default function ProductDetail() {
             </div>
           </div>
 
+          {/* SELLER PROFILE PREVIEW - Updated with BadgeCheck Sticker */}
+          <Link href="/seller/retrovault_es" className="group">
+            <div className="neo-card p-5 bg-white border-[3px] flex items-center justify-between hover:bg-brand/5 transition-colors">
+              <div className="flex items-center gap-5">
+                {/* Avatar with Badge Sticker */}
+                <div className="relative">
+                  <div className="w-16 h-16 bg-brand border-[3px] border-black rounded-full flex items-center justify-center font-black text-xl shadow-[3px_3px_0px_black] group-hover:translate-x-[1px] group-hover:translate-y-[1px] group-hover:shadow-none transition-all">
+                    RV
+                  </div>
+                  <div className="absolute -bottom-1 -right-1 bg-accent border-2 border-black p-1 rounded-md shadow-[1px_1px_0px_black]">
+                    <BadgeCheck size={14} strokeWidth={3} />
+                  </div>
+                </div>
+
+                <div>
+                  <p className="font-black uppercase text-sm mb-0.5 group-hover:text-brand transition-colors">RetroVault_ES</p>
+                  <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1 bg-black text-white px-2 py-0.5 rounded text-[10px]">
+                      <Star size={10} className="fill-brand text-brand" />
+                      <span className="font-black">5.0</span>
+                    </div>
+                    <span className="text-gray-400 font-bold uppercase text-[9px] tracking-tight">(142 reviews)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 font-black uppercase text-[10px] italic group-hover:translate-x-1 transition-transform">
+                View Shop <ArrowUpRight size={14} />
+              </div>
+            </div>
+          </Link>
+
+          {/* Description */}
           <div className="space-y-4">
             <h3 className="font-black uppercase text-lg italic border-b-2 border-black pb-2">Description</h3>
             <p className="font-bold text-gray-600 leading-relaxed uppercase text-sm">
