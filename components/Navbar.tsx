@@ -4,10 +4,11 @@ import Link from "next/link";
 import { ShoppingBag, Search, PlusCircle, User, Heart, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { useSession } from "next-auth/react";
 
 export default function Navbar() {
-  // State to manage mobile search visibility
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const { data: session, status } = useSession();
 
   return (
     <nav className="sticky top-0 z-50 bg-white border-b-2 border-black py-4 relative">
@@ -51,6 +52,7 @@ export default function Navbar() {
             <Link href="/favorites" className="p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95">
               <Heart className="w-5 h-5" />
             </Link>
+            
             <Link href="/profile" className="p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95">
               <User className="w-5 h-5" />
             </Link>
@@ -62,7 +64,6 @@ export default function Navbar() {
       {isMobileSearchOpen && (
         <div className="absolute inset-0 bg-white z-50 flex md:hidden items-center px-4 gap-3 animate-in fade-in zoom-in-95 duration-200">
           <div className="relative flex-1">
-            {/* autoFocus ensures the mobile keyboard opens immediately */}
             <Input 
               autoFocus 
               placeholder="Buscar joyas..." 

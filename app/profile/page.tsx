@@ -1,40 +1,113 @@
 "use client"
-import { Package, Heart, Settings, ShoppingBag, Plus } from "lucide-react";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession, signOut } from "next-auth/react";
+import { Package, Heart, Settings, ShoppingBag, Plus, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { getUserProducts } from "@/app/actions/getUserProducts";
+import { deleteProduct } from "@/app/actions/deleteProduct";
 
 export default function ProfilePage() {
+  const router = useRouter();
+  const { data: session, status } = useSession();
+  const [isLoading, setIsLoading] = useState(true);
+  const [products, setProducts] = useState<any[]>([]);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.push("/login");
+    } else if (status === "authenticated") {
+      loadProducts();
+    }
+  }, [status, router]);
+
+  async function loadProducts() {
+    try {
+      const userProducts = await getUserProducts();
+      setProducts(userProducts);
+    } catch (error) {
+      console.error("Failed to load products:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function handleDelete(productId: string) {
+    if (!confirm("¿Estás seguro de que quieres eliminar este producto?")) return;
+    
+    setDeletingId(productId);
+    const result = await deleteProduct(productId);
+    
+    if (result?.error) {
+      alert(result.error);
+    } else {
+      setProducts(products.filter((p: any) => p.id !== productId));
+    }
+    setDeletingId(null);
+  }
+
+  const handleLogout = async () => {
+    await signOut({ redirect: true, callbackUrl: "/" });
+  };
+
+  if (isLoading || status === "loading") {
+    return (
+      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 md:py-12 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-black border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!session) {
+    return null;
+  }
+
+  const userName = session.user?.name || "Usuario";
+  const userInitial = userName.charAt(0).toUpperCase();
+
   return (
-    // Scaled down padding and spacing for mobile
-    <div className="max-w-400 mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8 md:space-y-12">
+    // Scaled down padding and spacing for mobile. Corrected max-w-400 to max-w-[1400px] to prevent layout collapse.
+    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8 md:space-y-12">
       
       {/* Profile Header */}
       <section className="flex flex-col md:flex-row items-center gap-6 md:gap-8 bg-white border-2 md:border-[3px] border-black p-6 md:p-10 rounded-2xl shadow-[4px_4px_0px_black] md:shadow-[8px_8px_0px_black]">
         {/* Avatar scales down on mobile */}
         <div className="w-24 h-24 md:w-32 md:h-32 bg-brand border-2 md:border-[3px] border-black rounded-full flex items-center justify-center text-4xl md:text-5xl font-black shadow-[4px_4px_0px_black] shrink-0">
-          A
+          {userInitial}
         </div>
         
         <div className="text-center md:text-left flex-1">
           <h2 className="text-4xl md:text-5xl font-black uppercase italic tracking-tighter mb-3 md:mb-4">
-            Alex Gómez
+            {userName}
           </h2>
           <div className="flex flex-wrap justify-center md:justify-start gap-3 md:gap-4">
             <span className="text-[10px] md:text-xs font-black uppercase bg-black text-white px-3 py-1.5 rounded-md">
-              12 Ventas
+              {products.length} {products.length === 1 ? "Anuncio" : "Anuncios"}
             </span>
             <span className="text-[10px] md:text-xs font-black uppercase bg-accent border-2 border-black px-3 py-1.5 rounded-md shadow-[2px_2px_0px_black]">
-              ⭐ 5.0 (28 Reseñas)
+              ⭐ 5.0 (0 Reseñas)
             </span>
           </div>
         </div>
         
-        {/* Fixed Link nesting with asChild */}
-        <Button variant="outline" className="w-full md:w-auto h-12 px-6">
-          <Link href="/profile/edit" className="flex items-center">
-            <Settings className="mr-2 w-5 h-5" /> Editar Perfil
-          </Link>
-        </Button>
+        <div className="flex flex-col gap-2 w-full md:w-auto">
+          {/* Fixed Link nesting with asChild via direct button nesting standard */}
+          <Button variant="outline" className="w-full md:w-auto h-12 px-6 border-2 border-black">
+            <Link href="/profile/edit" className="flex items-center">
+              <Settings className="mr-2 w-5 h-5" /> Editar Perfil
+            </Link>
+          </Button>
+          <Button 
+            variant="outline" 
+            className="w-full md:w-auto h-12 px-6 border-2 border-red-500 text-red-600 hover:bg-red-50"
+            onClick={handleLogout}
+          >
+            <LogOut className="mr-2 w-5 h-5" /> Cerrar Sesión
+          </Button>
+        </div>
       </section>
 
       {/* Tabs / Navigation */}
@@ -62,46 +135,51 @@ export default function ProfilePage() {
           <p className="font-black uppercase text-[10px] sm:text-sm italic text-center px-2">Publicar<br className="sm:hidden" /> Nuevo Artículo</p>
         </Link>
 
-        {/* Existing Items */}
-        {[1, 2].map((i) => (
+        {/* Existing Items dynamically rendered from DB */}
+        {products.map((product) => (
           <div
-            key={i}
+            key={product.id}
             className="flex flex-col bg-white overflow-hidden group border-2 md:border-[3px] border-black rounded-xl shadow-[4px_4px_0px_black] hover:translate-y-[-2px] transition-transform"
           >
             <div className="h-40 sm:h-64 border-b-2 border-black relative">
               <img
-                src={`https://picsum.photos/seed/${i + 100}/400/500`}
-                className="w-full h-full object-cover ayscale-0 transition-all duration-300"
-                alt="Artículo Publicado"
+                src={product.images?.[0] || "https://picsum.photos/400/500"}
+                className="w-full h-full object-cover grayscale-0 transition-all duration-300"
+                alt={product.title}
               />
               <div className="absolute top-2 right-2 sm:top-4 sm:right-4 bg-white border-2 border-black px-2 py-1 font-black text-[9px] sm:text-[10px] uppercase shadow-[2px_2px_0px_black]">
-                Activo
+                {product.status === "AVAILABLE" ? "Activo" : product.status}
               </div>
             </div>
             
             <div className="p-3 sm:p-4 flex flex-col gap-3 sm:gap-4 flex-1">
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
                 <h3 className="font-black uppercase text-[11px] sm:text-sm truncate">
-                  Artículo {i}
+                  {product.title}
                 </h3>
-                <span className="font-black italic text-xs sm:text-sm text-brand sm:text-black">€25.00</span>
+                <span className="font-black italic text-xs sm:text-sm text-brand sm:text-black">
+                  €{Number(product.price).toFixed(2)}
+                </span>
               </div>
               
               <div className="grid grid-cols-2 gap-2 mt-auto">
-                <Button variant="outline" size="sm" className="h-8 sm:h-9 text-[10px] sm:text-xs px-0">
-                  <Link href={`/product/${i}/edit`}>Editar</Link>
+                <Button variant="outline" size="sm" className="h-8 sm:h-9 text-[10px] sm:text-xs px-0" >
+                  <Link href={`/product/${product.id}/edit`}>Editar</Link>
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   className="h-8 sm:h-9 text-[10px] sm:text-xs px-0 hover:bg-red-400 hover:text-white"
+                  onClick={() => handleDelete(product.id)}
+                  disabled={deletingId === product.id}
                 >
-                  Eliminar
+                  {deletingId === product.id ? "..." : "Eliminar"}
                 </Button>
               </div>
             </div>
           </div>
         ))}
+
       </div>
     </div>
   );

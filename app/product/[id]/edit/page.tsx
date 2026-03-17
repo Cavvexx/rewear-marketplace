@@ -1,22 +1,89 @@
 "use client"
-import React, { useState } from 'react';
+import React, { useState, useEffect } from "react";
+import { useRouter, useParams } from "next/navigation";
 import { Camera, Trash2, Save, ArrowLeft, Info, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { updateProduct } from "@/app/actions/updateProduct";
+import { deleteProduct } from "@/app/actions/deleteProduct";
+import { UploadZone } from "@/components/UploadZone";
 
-export default function EditProduct() {
-  // In a real app, you'd fetch this data based on the ID
+export default function EditProductPage() {
+  const router = useRouter();
+  const params = useParams();
+  const productId = params.id as string;
+  
+  // Database States
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [images, setImages] = useState<string[]>([]);
   const [formData, setFormData] = useState({
-    title: "Levi's 501 Vintage",
-    price: "45",
-    description: "Ajuste original de los 90. Pierna recta, bragueta de botones. Perfectamente desgastado con un fade natural.",
-    category: "Denim"
+    title: "", price: "", description: "", category: "",
+    condition: "", brand: "", size: "", location: "",
   });
+
+  // Fetch product data on load
+  useEffect(() => {
+    async function fetchProduct() {
+      try {
+        const response = await fetch(`/api/products/${productId}`);
+        if (response.ok) {
+          const data = await response.json();
+          setFormData({
+            title: data.title || "", price: data.price?.toString() || "",
+            description: data.description || "", category: data.category || "",
+            condition: data.condition || "", brand: data.brand || "",
+            size: data.size || "", location: data.location || "",
+          });
+          setImages(data.images || []);
+        }
+      } catch (error) {
+        console.error("Failed to fetch product:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    if (productId) fetchProduct();
+  }, [productId]);
+
+  // Handle Updates
+  async function handleSubmit(formDataToSubmit: FormData) {
+    setIsSaving(true);
+    formDataToSubmit.append("images", JSON.stringify(images));
+    const result = await updateProduct(productId, formDataToSubmit);
+    if (result?.error) {
+      alert(result.error);
+      setIsSaving(false);
+    }
+  }
+
+  // Handle Deletion
+  async function handleDelete() {
+    if (!confirm("¿Estás seguro de que quieres eliminar este producto?")) return;
+    setIsDeleting(true);
+    const result = await deleteProduct(productId);
+    if (result?.error) {
+      alert(result.error);
+      setIsDeleting(false);
+    } else {
+      router.push("/profile");
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto py-32 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-black border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     // Responsive padding added
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 md:py-16">
+      
       {/* Header with Back Button */}
       <header className="mb-8 md:mb-12 flex items-center justify-between">
         <div>
@@ -30,30 +97,16 @@ export default function EditProduct() {
         </div>
         <div className="hidden md:block text-right">
            <p className="text-[10px] font-black uppercase text-gray-400">ID del Artículo</p>
-           <p className="font-mono font-bold text-sm">#REW-501-992</p>
+           <p className="font-mono font-bold text-sm">#{productId.slice(0, 8).toUpperCase()}</p>
         </div>
       </header>
 
-      <form className="space-y-8 md:space-y-12">
+      <form action={handleSubmit} className="space-y-8 md:space-y-12">
+        
         {/* Photo Management */}
         <section className="space-y-3 sm:space-y-4">
           <label className="font-black uppercase text-xs sm:text-sm">Actualizar Fotos</label>
-          {/* Grid shifts to 3 columns on small screens, 5 on medium+ */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 sm:gap-4">
-            {/* Existing Photo */}
-            <div className="relative aspect-square neo-card overflow-hidden group">
-              <img src="https://images.unsplash.com/photo-1542272604-787c3835535d?w=300" className="w-full h-full object-cover" alt="Product" />
-              {/* Added active:opacity-100 so mobile users can tap to reveal the delete button */}
-              <button type="button" className="absolute inset-0 bg-red-500/80 opacity-0 group-hover:opacity-100 active:opacity-100 flex items-center justify-center transition-opacity">
-                <Trash2 className="text-white" size={24} />
-              </button>
-            </div>
-            {/* Add New Slot */}
-            <div className="aspect-square border-4 border-dashed border-black rounded-2xl flex flex-col items-center justify-center bg-gray-50 hover:bg-brand/10 cursor-pointer transition-colors group">
-              <Camera className="w-6 h-6 sm:w-8 sm:h-8 mb-1 sm:mb-2 group-hover:scale-110 transition-transform" />
-              <span className="text-[9px] sm:text-[10px] font-black uppercase text-center px-1">Añadir Foto</span>
-            </div>
-          </div>
+          <UploadZone onImagesChange={setImages} images={images} />
         </section>
 
         {/* Core Details */}
@@ -61,26 +114,99 @@ export default function EditProduct() {
           <div className="space-y-2 sm:space-y-4">
             <label className="font-black uppercase text-xs sm:text-sm">Título del Artículo</label>
             <Input 
+              name="title"
               className="h-10 sm:h-12"
               value={formData.title} 
               onChange={(e) => setFormData({...formData, title: e.target.value})} 
+              required
+              minLength={3}
             />
           </div>
           <div className="space-y-2 sm:space-y-4">
             <label className="font-black uppercase text-xs sm:text-sm">Precio (€)</label>
             <Input 
+              name="price"
               type="number" 
               className="h-10 sm:h-12"
               value={formData.price}
               onChange={(e) => setFormData({...formData, price: e.target.value})}
+              required
+              min={1}
+              step="0.01"
+            />
+          </div>
+          <div className="space-y-2 sm:space-y-4">
+            <label className="font-black uppercase text-xs sm:text-sm">Categoría</label>
+            <select 
+              name="category"
+              className="w-full h-10 sm:h-12 border-2 border-black rounded-xl px-3 font-bold focus:outline-none focus:shadow-[4px_4px_0px_0px_#00f5d4] transition-all"
+              value={formData.category}
+              onChange={(e) => setFormData({...formData, category: e.target.value})}
+              required
+            >
+              <option value="">Seleccionar...</option>
+              <option value="TOPS">Tops</option>
+              <option value="BOTTOMS">Bottoms</option>
+              <option value="OUTERWEAR">Outerwear</option>
+              <option value="DRESSES">Dresses</option>
+              <option value="SHOES">Shoes</option>
+              <option value="ACCESSORIES">Accessories</option>
+            </select>
+          </div>
+          <div className="space-y-2 sm:space-y-4">
+            <label className="font-black uppercase text-xs sm:text-sm">Condición</label>
+            <select 
+              name="condition"
+              className="w-full h-10 sm:h-12 border-2 border-black rounded-xl px-3 font-bold focus:outline-none focus:shadow-[4px_4px_0px_0px_#00f5d4] transition-all"
+              value={formData.condition}
+              onChange={(e) => setFormData({...formData, condition: e.target.value})}
+              required
+            >
+              <option value="">Seleccionar...</option>
+              <option value="NEW">Nuevo</option>
+              <option value="LIKE_NEW">Como Nuevo</option>
+              <option value="GOOD">Bueno</option>
+              <option value="FAIR">Regular</option>
+            </select>
+          </div>
+          <div className="space-y-2 sm:space-y-4">
+            <label className="font-black uppercase text-xs sm:text-sm">Talla</label>
+            <Input 
+              name="size"
+              className="h-10 sm:h-12"
+              value={formData.size} 
+              onChange={(e) => setFormData({...formData, size: e.target.value})} 
+              required 
+            />
+          </div>
+          <div className="space-y-2 sm:space-y-4">
+            <label className="font-black uppercase text-xs sm:text-sm">Marca (Opcional)</label>
+            <Input 
+              name="brand"
+              className="h-10 sm:h-12"
+              value={formData.brand} 
+              onChange={(e) => setFormData({...formData, brand: e.target.value})} 
+            />
+          </div>
+          <div className="space-y-2 sm:space-y-4 md:col-span-2">
+            <label className="font-black uppercase text-xs sm:text-sm">Ubicación</label>
+            <Input 
+              name="location"
+              className="h-10 sm:h-12"
+              value={formData.location} 
+              onChange={(e) => setFormData({...formData, location: e.target.value})} 
+              required 
             />
           </div>
           <div className="space-y-2 sm:space-y-4 md:col-span-2">
             <label className="font-black uppercase text-xs sm:text-sm">Descripción</label>
             <textarea 
+              name="description"
               className="w-full h-28 sm:h-32 border-2 border-black rounded-xl p-3 sm:p-4 font-bold focus:outline-none focus:shadow-[4px_4px_0px_0px_#00f5d4] transition-all resize-y text-sm sm:text-base"
               value={formData.description}
               onChange={(e) => setFormData({...formData, description: e.target.value})}
+              required
+              minLength={10}
             />
           </div>
         </section>
@@ -92,8 +218,14 @@ export default function EditProduct() {
             <div className="flex-1">
               <p className="font-black uppercase text-xs sm:text-sm text-red-600">Zona de Peligro</p>
               <p className="text-[9px] sm:text-[10px] font-bold uppercase text-red-500/60 mb-3 sm:mb-4 leading-tight sm:leading-normal">Eliminar este artículo es permanente y no se puede deshacer.</p>
-              <Button type="button" variant="outline" className="w-full sm:w-auto border-red-500 text-red-600 hover:bg-red-500 hover:text-white h-9 sm:h-10 text-[10px] sm:text-xs">
-                Archivar Anuncio
+              <Button 
+                type="button" 
+                onClick={handleDelete}
+                disabled={isDeleting}
+                variant="outline" 
+                className="w-full sm:w-auto border-red-500 text-red-600 hover:bg-red-500 hover:text-white h-9 sm:h-10 text-[10px] sm:text-xs"
+              >
+                {isDeleting ? "Eliminando..." : "Eliminar Anuncio"}
               </Button>
             </div>
           </div>
@@ -104,13 +236,15 @@ export default function EditProduct() {
         <footer className="flex flex-col md:flex-row justify-between items-center md:items-start gap-6 md:gap-4 border-t-2 border-black pt-6 md:pt-8">
           <div className="flex items-center gap-2 text-gray-400 w-full justify-center md:justify-start">
              <Info size={16} className="shrink-0" />
-             <p className="text-[9px] sm:text-[10px] font-black uppercase text-center md:text-left">Editado hace 2 minutos</p>
+             <p className="text-[9px] sm:text-[10px] font-black uppercase text-center md:text-left">Modo Edición</p>
           </div>
           {/* Stacked buttons on mobile */}
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full md:w-auto">
-            <Button type="button" variant="outline" className="w-full sm:w-auto px-8 h-12">Cancelar</Button>
-            <Button type="submit" className="w-full sm:w-auto px-8 md:px-12 h-12 flex items-center justify-center gap-2">
-              <Save size={18} /> Actualizar
+            <Link href="/profile" className="w-full sm:w-auto">
+              <Button type="button" variant="outline" className="w-full sm:w-auto px-8 h-12">Cancelar</Button>
+            </Link>
+            <Button type="submit" disabled={isSaving} className="w-full sm:w-auto px-8 md:px-12 h-12 flex items-center justify-center gap-2">
+              <Save size={18} /> {isSaving ? "Actualizando..." : "Actualizar"}
             </Button>
           </div>
         </footer>

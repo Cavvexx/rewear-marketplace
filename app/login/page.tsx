@@ -1,10 +1,50 @@
 "use client"
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Github, Mail } from "lucide-react";
 import Link from "next/link";
+import { login } from "@/app/actions/auth";
+import { useAppStore } from "@/lib/store";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { data: session, status } = useSession();
+  const [error, setError] = useState("");
+  
+  // Bring in Zustand
+  const setUser = useAppStore((state) => state.setUser);
+
+  useEffect(() => {
+    if (session) {
+      router.push("/");
+    }
+  }, [session, router]);
+
+  if (status === "loading" || session) {
+    return null;
+  }
+
+  async function handleSubmit(formData: FormData) {
+    const result = await login(formData);
+    
+    if (result?.error) {
+      setError(result.error);
+    } else if (result?.success) {
+      // 1. Instantly update Zustand store
+      setUser({
+        id: formData.get("email") as string, 
+        name: null,
+        email: formData.get("email") as string,
+      });
+
+      // 2. Hard redirect to sync the NextAuth cache and stop the loop!
+      window.location.href = "/profile"; 
+    }
+  }
+
   return (
     // Outer container with padding for mobile
     <div className="min-h-[80vh] flex items-center justify-center p-4 sm:p-6 lg:p-8">
@@ -37,10 +77,16 @@ export default function LoginPage() {
             </p>
           </header>
 
-          <form className="space-y-5 sm:space-y-6">
+          <form action={handleSubmit} className="space-y-5 sm:space-y-6">
+            {error && (
+              <div className="bg-red-100 border-2 border-red-500 text-red-700 px-4 py-3 rounded-xl font-bold text-sm">
+                {error}
+              </div>
+            )}
+            
             <div className="space-y-2">
               <label className="text-[10px] sm:text-xs font-black uppercase tracking-wider">Correo Electrónico</label>
-              <Input type="email" placeholder="alex@ingeniero.com" className="h-10 sm:h-12 border-2 border-black" />
+              <Input name="email" type="email" placeholder="alex@ingeniero.com" className="h-10 sm:h-12 border-2 border-black" required />
             </div>
             
             <div className="space-y-2">
@@ -50,10 +96,10 @@ export default function LoginPage() {
                   ¿La olvidaste?
                 </Link>
               </div>
-              <Input type="password" placeholder="••••••••" className="h-10 sm:h-12 border-2 border-black" />
+              <Input name="password" type="password" placeholder="••••••••" className="h-10 sm:h-12 border-2 border-black" required />
             </div>
             
-            <Button className="w-full h-12 sm:h-14 mt-2 sm:mt-4 text-sm sm:text-base font-black uppercase tracking-wide">
+            <Button type="submit" className="w-full h-12 sm:h-14 mt-2 sm:mt-4 text-sm sm:text-base font-black uppercase tracking-wide">
               Iniciar Sesión
             </Button>
           </form>
@@ -72,10 +118,10 @@ export default function LoginPage() {
 
           {/* Social Logins */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-6">
-            <Button variant="outline" size="sm" className="h-10 sm:h-12 border-2 border-black text-xs sm:text-sm">
+            <Button variant="outline" size="sm" type="button" className="h-10 sm:h-12 border-2 border-black text-xs sm:text-sm">
               <Github className="w-4 h-4 sm:w-5 sm:h-5 mr-2" /> Github
             </Button>
-            <Button variant="outline" size="sm" className="h-10 sm:h-12 border-2 border-black text-xs sm:text-sm">
+            <Button variant="outline" size="sm" type="button" className="h-10 sm:h-12 border-2 border-black text-xs sm:text-sm">
               <Mail className="w-4 h-4 sm:w-5 sm:h-5 mr-2" /> Google
             </Button>
           </div>
