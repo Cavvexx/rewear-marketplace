@@ -22,11 +22,15 @@ interface AppState {
   setProducts: (products: Product[]) => void;
   addProduct: (product: Product) => void;
   clearProducts: () => void;
+  favorites: string[];
+  setFavorites: (favorites: string[]) => void;
+  toggleFavorite: (productId: string) => void;
+  isFavorite: (productId: string) => boolean;
 }
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       user: null,
       setUser: (user) => set({ user }),
       products: [],
@@ -35,9 +39,21 @@ export const useAppStore = create<AppState>()(
         products: [product, ...state.products] 
       })),
       clearProducts: () => set({ products: [] }),
+      favorites: [],
+      setFavorites: (favorites) => set({ favorites }),
+      toggleFavorite: (productId) => set((state) => {
+        const isFav = state.favorites.includes(productId);
+        if (isFav) {
+          return { favorites: state.favorites.filter(id => id !== productId) };
+        } else {
+          return { favorites: [...state.favorites, productId] };
+        }
+      }),
+      isFavorite: (productId) => get().favorites.includes(productId),
     }),
     {
       name: "rewear-storage",
+      partialize: (state) => ({ favorites: state.favorites }),
     }
   )
 );

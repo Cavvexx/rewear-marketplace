@@ -8,26 +8,32 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { getUserProducts } from "@/app/actions/getUserProducts";
 import { deleteProduct } from "@/app/actions/deleteProduct";
+import { getCurrentUser } from "@/app/actions/updateProfile";
 
 export default function ProfilePage() {
   const router = useRouter();
   const { data: session, status } = useSession();
   const [isLoading, setIsLoading] = useState(true);
   const [products, setProducts] = useState<any[]>([]);
+  const [userData, setUserData] = useState<any>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (status === "unauthenticated") {
       router.push("/login");
-    } else if (status === "authenticated") {
+    } else if (status === "authenticated" && !loaded) {
       loadProducts();
+      setLoaded(true);
     }
-  }, [status, router]);
+  }, [status, router, loaded]);
 
   async function loadProducts() {
     try {
       const userProducts = await getUserProducts();
       setProducts(userProducts);
+      const user = await getCurrentUser();
+      setUserData(user);
     } catch (error) {
       console.error("Failed to load products:", error);
     } finally {
@@ -75,8 +81,12 @@ export default function ProfilePage() {
       {/* Profile Header */}
       <section className="flex flex-col md:flex-row items-center gap-6 md:gap-8 bg-white border-2 md:border-[3px] border-black p-6 md:p-10 rounded-2xl shadow-[4px_4px_0px_black] md:shadow-[8px_8px_0px_black]">
         {/* Avatar scales down on mobile */}
-        <div className="w-24 h-24 md:w-32 md:h-32 bg-brand border-2 md:border-[3px] border-black rounded-full flex items-center justify-center text-4xl md:text-5xl font-black shadow-[4px_4px_0px_black] shrink-0">
-          {userInitial}
+        <div className="w-24 h-24 md:w-32 md:h-32 bg-brand border-2 md:border-[3px] border-black rounded-full flex items-center justify-center text-4xl md:text-5xl font-black shadow-[4px_4px_0px_black] shrink-0 overflow-hidden">
+          {userData?.avatar ? (
+            <img src={userData.avatar} alt="Avatar" className="w-full h-full object-cover" />
+          ) : (
+            userInitial
+          )}
         </div>
         
         <div className="text-center md:text-left flex-1">
@@ -91,6 +101,11 @@ export default function ProfilePage() {
               ⭐ 5.0 (0 Reseñas)
             </span>
           </div>
+          {userData?.bio && (
+            <p className="text-xs md:text-sm font-medium text-gray-600 mt-3 md:mt-4 italic">
+              {userData.bio}
+            </p>
+          )}
         </div>
         
         <div className="flex flex-col gap-2 w-full md:w-auto">

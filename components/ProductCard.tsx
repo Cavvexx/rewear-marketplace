@@ -1,24 +1,76 @@
 "use client"
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Heart, MapPin } from 'lucide-react';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
+import { useAppStore } from '@/lib/store';
+import { toggleFavorite as toggleFavoriteAction, getFavorites } from '@/app/actions/favorites';
 
-export default function ProductCard({ id, title, price, images, location }: any) {
+interface ProductCardProps {
+  id: string;
+  title: string;
+  price: number;
+  images?: string[];
+  image?: string;
+  location?: string;
+}
+
+export default function ProductCard({ id, title, price, images, image, location }: ProductCardProps) {
+  const displayImages = images || (image ? [image] : []);
+  const router = useRouter();
+  const { data: session, status } = useSession();
+  const { favorites, setFavorites, toggleFavorite: toggleFavoriteStore } = useAppStore();
   const [isFavorite, setIsFavorite] = useState(false);
-  
-  // Safely check if images array exists and has at least one image
-  const displayImage = (images && images.length > 0) 
-    ? images[0] 
-    : "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=500"; // Fallback only if DB has no image
+  const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (status === "authenticated") {
+      getFavorites().then((favs) => {
+        setFavorites(favs);
+      });
+    }
+  }, [status, setFavorites]);
+
+  useEffect(() => {
+    setIsFavorite(favorites.includes(id));
+  }, [favorites, id]);
+
+  const displayImage = (displayImages && displayImages.length > 0) 
+    ? displayImages[0] 
+    : "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=500";
+
+  const handleFavorite = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (status === "unauthenticated") {
+      router.push(`/login?callbackUrl=/product/${id}`);
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const result = await toggleFavoriteAction(id);
+      if (result?.needsAuth) {
+        router.push(`/login?callbackUrl=/product/${id}`);
+      } else {
+        toggleFavoriteStore(id);
+        setIsFavorite(result?.isFavorite ?? !isFavorite);
+      }
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="group neo-card flex flex-col overflow-hidden bg-white border-[3px] border-black h-full relative">
       <button 
-        onClick={(e) => {
-          e.preventDefault();
-          setIsFavorite(!isFavorite);
-        }}
-        className={`absolute top-2 right-2 z-10 p-2 border-2 border-black rounded-lg transition-all shadow-[2px_2px_0px_black] active:shadow-none active:translate-x-[1px] active:translate-y-[1px]
+        onClick={handleFavorite}
+        disabled={isLoading}
+        className={`absolute top-2 right-2 z-10 p-2 border-2 border-black rounded-lg transition-all shadow-[2px_2px_0px_black] active:shadow-none active:translate-x-[1px] active:translate-y-[1px] disabled:opacity-50
           ${isFavorite ? 'bg-brand text-black' : 'bg-white hover:bg-brand/20'}
         `}
       >
@@ -45,7 +97,7 @@ export default function ProductCard({ id, title, price, images, location }: any)
             <div className="flex items-center gap-1 mt-1 sm:mt-2 text-gray-400">
               <MapPin size={10} />
               <span className="text-[8px] sm:text-[10px] font-bold uppercase tracking-widest truncate">
-                {location}
+                {location || "Sin ubicación"}
               </span>
             </div>
           </div>

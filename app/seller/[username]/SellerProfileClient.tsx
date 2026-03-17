@@ -27,9 +27,17 @@ export default function SellerProfileClient({ seller }: { seller: any }) {
       <section className="bg-white border-2 md:border-[3px] border-black rounded-xl shadow-[6px_6px_0px_black] md:shadow-[8px_8px_0px_black] p-6 md:p-12 mb-10 md:mb-16 flex flex-col md:flex-row gap-6 md:gap-10 items-center">
         {/* Profile Avatar */}
         <div className="relative shrink-0">
-          <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 bg-brand border-[3px] md:border-[4px] border-black rounded-full flex items-center justify-center text-4xl sm:text-5xl font-black shadow-[4px_4px_0px_black] md:shadow-[6px_6px_0px_black]">
-            {sellerInitials}
-          </div>
+          {seller.avatar ? (
+            <img 
+              src={seller.avatar} 
+              alt={seller.name || "Seller"}
+              className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 border-[3px] md:border-[4px] border-black rounded-full object-cover shadow-[4px_4px_0px_black] md:shadow-[6px_6px_0px_black]"
+            />
+          ) : (
+            <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-40 md:h-40 bg-brand border-[3px] md:border-[4px] border-black rounded-full flex items-center justify-center text-4xl sm:text-5xl font-black shadow-[4px_4px_0px_black] md:shadow-[6px_6px_0px_black]">
+              {sellerInitials}
+            </div>
+          )}
           <div
             className="absolute -bottom-1 -right-1 sm:-bottom-2 sm:-right-2 bg-accent border-2 border-black p-1.5 sm:p-2 rounded-lg shadow-[2px_2px_0px_black]"
             title="Vendedor Destacado"
@@ -61,8 +69,7 @@ export default function SellerProfileClient({ seller }: { seller: any }) {
 
           {/* Biografía actualizada centrada en ropa */}
           <p className="max-w-xl text-[11px] sm:text-sm font-bold text-gray-600 uppercase leading-relaxed mx-auto md:mx-0">
-            Archivo seleccionado de streetwear y ropa vintage de los 80s y 90s.
-            Todo está autenticado y se envía en 24 horas. No acepto ofertas ridículas.
+            {seller.bio || "Este vendedor aún no tiene descripción."}
           </p>
         </div>
 

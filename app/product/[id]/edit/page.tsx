@@ -21,7 +21,7 @@ export default function EditProductPage() {
   const [images, setImages] = useState<string[]>([]);
   const [formData, setFormData] = useState({
     title: "", price: "", description: "", category: "",
-    condition: "", brand: "", size: "", location: "",
+    condition: "", brand: "", size: "", location: "", status: "AVAILABLE",
   });
 
   // Fetch product data on load
@@ -36,6 +36,7 @@ export default function EditProductPage() {
             description: data.description || "", category: data.category || "",
             condition: data.condition || "", brand: data.brand || "",
             size: data.size || "", location: data.location || "",
+            status: data.status || "AVAILABLE",
           });
           setImages(data.images || []);
         }
@@ -208,6 +209,19 @@ export default function EditProductPage() {
               required
               minLength={10}
             />
+          </div>
+          <div className="space-y-2 sm:space-y-4">
+            <label className="font-black uppercase text-xs sm:text-sm">Estado</label>
+            <select 
+              name="status"
+              className="w-full h-10 sm:h-12 border-2 border-black rounded-xl px-3 font-bold focus:outline-none focus:shadow-[4px_4px_0px_0px_#00f5d4] transition-all"
+              value={formData.status}
+              onChange={(e) => setFormData({...formData, status: e.target.value})}
+            >
+              <option value="AVAILABLE">Disponible</option>
+              <option value="PENDING">Pendiente</option>
+              <option value="SOLD">Vendido</option>
+            </select>
           </div>
         </section>
 

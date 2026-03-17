@@ -132,9 +132,17 @@ export default function ClientProductDetail({ product }: { product: any }) {
             <div className="neo-card p-4 sm:p-5 bg-white border-[3px] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-brand/5 transition-colors">
               <div className="flex items-center gap-4 sm:gap-5 w-full">
                 <div className="relative shrink-0">
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 bg-brand border-[3px] border-black rounded-full flex items-center justify-center font-black text-lg sm:text-xl shadow-[3px_3px_0px_black] group-hover:translate-x-px group-hover:translate-y-px group-hover:shadow-none transition-all">
-                    {sellerInitials}
-                  </div>
+                  {product.seller.avatar ? (
+                    <img 
+                      src={product.seller.avatar} 
+                      alt={product.seller.name || "Seller"}
+                      className="w-14 h-14 sm:w-16 sm:h-16 border-[3px] border-black rounded-full object-cover shadow-[3px_3px_0px_black] group-hover:translate-x-px group-hover:translate-y-px group-hover:shadow-none transition-all"
+                    />
+                  ) : (
+                    <div className="w-14 h-14 sm:w-16 sm:h-16 bg-brand border-[3px] border-black rounded-full flex items-center justify-center font-black text-lg sm:text-xl shadow-[3px_3px_0px_black] group-hover:translate-x-px group-hover:translate-y-px group-hover:shadow-none transition-all">
+                      {sellerInitials}
+                    </div>
+                  )}
                   <div className="absolute -bottom-1 -right-1 bg-accent border-2 border-black p-1 rounded-md shadow-[1px_1px_0px_black]">
                     <BadgeCheck size={14} strokeWidth={3} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
                   </div>
