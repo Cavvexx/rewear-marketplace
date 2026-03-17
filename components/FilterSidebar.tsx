@@ -10,24 +10,31 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
   return (
     <aside className={`
       w-full flex flex-col gap-8 p-6 
-      ${isMobile ? 'h-full overflow-y-auto' : 'lg:w-72 neo-card lg:sticky lg:top-24'}
+      /* On mobile, it fills the screen and scrolls. On desktop, it's a sticky card */
+      ${isMobile ? 'h-full overflow-y-auto bg-[#f8f9fa]' : 'lg:w-[280px] bg-white border-2 border-black shadow-[6px_6px_0px_black] rounded-xl lg:sticky lg:top-24'}
     `}>
+      {/* Header */}
       <div className="flex items-center justify-between pb-4 border-b-2 border-black">
         <h2 className="flex items-center gap-2 font-black uppercase italic text-xl">
-          <SlidersHorizontal className="w-5 h-5" /> Filters
+          <SlidersHorizontal className="w-5 h-5" /> Filtros
         </h2>
+        {/* Mobile Close Button */}
         {isMobile && (
-          <button onClick={onClose} className="p-2 border-2 border-black rounded-lg bg-accent shadow-[2px_2px_0px_black]">
+          <button 
+            onClick={onClose} 
+            className="p-2 border-2 border-black rounded-lg bg-accent shadow-[2px_2px_0px_black] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none transition-all"
+            aria-label="Cerrar filtros"
+          >
             <X className="w-5 h-5" />
           </button>
         )}
       </div>
 
-      {/* Location */}
+      {/* Location Filter */}
       <div className="space-y-4">
-        <span className="font-black uppercase text-xs">Location</span>
+        <span className="font-black uppercase text-xs tracking-wider">Ubicación</span>
         <div className="relative">
-          <Input placeholder="Madrid, ES" className="pl-10" />
+          <Input placeholder="Madrid, España" className="pl-10" />
           <MapPin className="absolute left-3 top-3.5 w-4 h-4 text-brand" />
         </div>
       </div>
@@ -35,11 +42,13 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
       {/* Price Range Slider (Native Dual) */}
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <span className="font-black uppercase text-xs">Price Range</span>
+          <span className="font-black uppercase text-xs tracking-wider">Rango de Precio</span>
           <span className="bg-brand border-2 border-black px-2 py-1 rounded-md font-black text-[10px]">
             €{range[0]} - €{range[1]}
           </span>
         </div>
+        
+        {/* The custom dual range slider */}
         <div className="relative h-10 flex items-center">
           <div className="absolute w-full h-2 bg-gray-200 border-2 border-black rounded-full" />
           <input 
@@ -55,15 +64,21 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
         </div>
       </div>
 
+      {/* Condition Filter */}
       <div className="space-y-4 pt-4 border-t-2 border-black/5">
-        <span className="font-black uppercase text-xs">Condition</span>
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="outline" size="sm" className="bg-brand">New</Button>
-          <Button variant="outline" size="sm">Used</Button>
+        <span className="font-black uppercase text-xs tracking-wider">Estado</span>
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" size="sm" className="bg-brand">Nuevo</Button>
+          <Button variant="outline" size="sm">Usado</Button>
         </div>
       </div>
 
-      <Button className="w-full" onClick={onClose}>Apply Filters</Button>
+      {/* Apply Button */}
+      <div className="pt-4 mt-auto">
+        <Button className="w-full" size="lg" onClick={onClose}>
+          Aplicar Filtros
+        </Button>
+      </div>
     </aside>
   );
 }
