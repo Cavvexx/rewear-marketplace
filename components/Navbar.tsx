@@ -11,7 +11,7 @@ export default function Navbar() {
 
   return (
     <nav className="sticky top-0 z-50 bg-white border-b-2 border-black py-4 relative">
-      <div className="max-w-7xl mx-auto flex items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
+      <div className="max-w-400 mx-auto flex items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
         
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group shrink-0">

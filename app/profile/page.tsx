@@ -6,7 +6,7 @@ import Link from "next/link";
 export default function ProfilePage() {
   return (
     // Scaled down padding and spacing for mobile
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8 md:space-y-12">
+    <div className="max-w-400 mx-auto px-4 sm:px-6 py-8 md:py-12 space-y-8 md:space-y-12">
       
       {/* Profile Header */}
       <section className="flex flex-col md:flex-row items-center gap-6 md:gap-8 bg-white border-2 md:border-[3px] border-black p-6 md:p-10 rounded-2xl shadow-[4px_4px_0px_black] md:shadow-[8px_8px_0px_black]">
@@ -71,7 +71,7 @@ export default function ProfilePage() {
             <div className="h-40 sm:h-64 border-b-2 border-black relative">
               <img
                 src={`https://picsum.photos/seed/${i + 100}/400/500`}
-                className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-300"
+                className="w-full h-full object-cover ayscale-0 transition-all duration-300"
                 alt="Artículo Publicado"
               />
               <div className="absolute top-2 right-2 sm:top-4 sm:right-4 bg-white border-2 border-black px-2 py-1 font-black text-[9px] sm:text-[10px] uppercase shadow-[2px_2px_0px_black]">

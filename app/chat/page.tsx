@@ -9,7 +9,7 @@ export default function ChatPage() {
   const [isChatOpen, setIsChatOpen] = useState(false);
 
   return (
-    <div className="max-w-[1400px] mx-auto sm:px-6 sm:py-8 lg:py-12">
+    <div className="max-w-400 mx-auto sm:px-6 sm:py-8 lg:py-12">
       
       {/* Contenedor principal con altura fija calculada */}
       <div className="flex h-[calc(100dvh-72px)] sm:h-[75vh] min-h-[500px] bg-white sm:border-2 md:border-[3px] sm:border-black sm:rounded-xl sm:shadow-[6px_6px_0px_black] overflow-hidden">

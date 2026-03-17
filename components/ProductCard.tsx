@@ -72,7 +72,7 @@ export default function ProductCard({
         {/* Quick Action Button */}
         <Link href={"/product/1"} className="w-full flex-1 ">
           <button className="w-full py-2.5 bg-black text-white text-[10px] font-black uppercase rounded-lg border-2 border-black shadow-[4px_4px_0px_var(--color-brand)] hover:shadow-none hover:translate-x-0.5 hover:translate-y-0.5 transition-all">
-            View Product
+            Ver Producto
           </button>
         </Link>
       </div>
