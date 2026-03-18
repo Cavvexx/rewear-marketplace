@@ -42,11 +42,14 @@ export default function ProfilePage() {
 
   async function loadProducts() {
     try {
-      const userProducts = await getUserProducts();
+      const [userProducts, user, purchased] = await Promise.all([
+        getUserProducts(),
+        getCurrentUser(),
+        getPurchasedProducts(),
+      ]);
+      
       setProducts(userProducts);
-      const user = await getCurrentUser();
       setUserData(user);
-      const purchased = await getPurchasedProducts();
       setPurchasedProducts(purchased);
     } catch (error) {
       console.error("Failed to load products:", error);

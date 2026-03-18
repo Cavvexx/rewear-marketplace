@@ -4,7 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
-export async function sendMessage(productId: string, receiverId: string, content: string) {
+export async function sendMessage(productId: string | null, receiverId: string, content: string) {
   const session = await auth();
   if (!session?.user?.id) {
     return { error: "You must be logged in" };
@@ -14,15 +14,21 @@ export async function sendMessage(productId: string, receiverId: string, content
     return { error: "Message cannot be empty" };
   }
 
+  if (!receiverId) {
+    return { error: "Receiver is required" };
+  }
+
   try {
     const message = await prisma.message.create({
       data: {
         content: content.trim(),
-        productId,
+        productId: productId || undefined,
         senderId: session.user.id,
         receiverId,
       } as any,
     });
+
+    revalidatePath("/chat");
 
     return { success: true, message };
   } catch (error) {
@@ -33,6 +39,11 @@ export async function sendMessage(productId: string, receiverId: string, content
 
 export async function getProductById(productId: string) {
   try {
+    // Handle general chat (no specific product)
+    if (productId === "general-chat") {
+      return null;
+    }
+
     const product = await prisma.product.findUnique({
       where: { id: productId },
       select: {
@@ -49,6 +60,24 @@ export async function getProductById(productId: string) {
     return product;
   } catch (error) {
     console.error("Failed to get product:", error);
+    return null;
+  }
+}
+
+export async function getUserById(userId: string) {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        avatar: true,
+        bio: true,
+      },
+    });
+    return user;
+  } catch (error) {
+    console.error("Failed to get user:", error);
     return null;
   }
 }
@@ -86,7 +115,7 @@ export async function getConversations() {
     for (const msg of messages as any[]) {
       const otherUserId = msg.senderId === session.user.id ? msg.receiverId : msg.senderId;
       const otherUser = msg.senderId === session.user.id ? msg.receiver : msg.sender;
-      const key = `${msg.productId}-${otherUserId}`;
+      const key = `${msg.productId || 'general'}-${otherUserId}`;
 
       if (!conversationsMap.has(key)) {
         conversationsMap.set(key, {
@@ -106,20 +135,33 @@ export async function getConversations() {
   }
 }
 
-export async function getMessages(productId: string, otherUserId: string) {
+export async function getMessages(productId: string | null, otherUserId: string) {
   const session = await auth();
   if (!session?.user?.id) {
     return [];
   }
 
+  if (!otherUserId) {
+    return [];
+  }
+
   try {
+    const whereClause = productId 
+      ? {
+          OR: [
+            { productId, senderId: session.user.id, receiverId: otherUserId },
+            { productId, senderId: otherUserId, receiverId: session.user.id },
+          ],
+        }
+      : {
+          OR: [
+            { productId: null, senderId: session.user.id, receiverId: otherUserId },
+            { productId: null, senderId: otherUserId, receiverId: session.user.id },
+          ],
+        };
+
     const messages = await prisma.message.findMany({
-      where: {
-        OR: [
-          { productId, senderId: session.user.id, receiverId: otherUserId },
-          { productId, senderId: otherUserId, receiverId: session.user.id },
-        ],
-      },
+      where: whereClause as any,
       include: {
         sender: {
           select: { id: true, name: true, avatar: true },
@@ -151,8 +193,12 @@ export async function getProductBuyers(productId: string) {
       return [];
     }
 
+    // Get unique senders (excluding the seller themselves)
     const messages = await prisma.message.findMany({
-      where: { productId },
+      where: { 
+        productId,
+        senderId: { not: session.user.id },
+      },
       include: {
         sender: {
           select: { id: true, name: true, avatar: true },
@@ -188,6 +234,11 @@ export async function updateProductStatus(productId: string, status: string, buy
 
     // Build update data
     const updateData: any = { status };
+    
+    // Clear buyerId when unreserving
+    if (status === "AVAILABLE") {
+      updateData.buyerId = null;
+    }
     
     // Save buyerId when reserving or selling
     if (buyerId && (status === "RESERVED" || status === "SOLD")) {
@@ -340,7 +391,10 @@ export async function getPurchasedProducts() {
 
   try {
     const products = await prisma.product.findMany({
-      where: { buyerId: session.user.id },
+      where: { 
+        buyerId: session.user.id,
+        status: "SOLD",
+      },
       include: {
         seller: {
           select: { name: true, avatar: true },

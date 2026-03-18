@@ -3,8 +3,12 @@ import React from "react";
 import ProductCard from "@/components/ProductCard";
 import { Button } from "@/components/ui/button";
 import { BadgeCheck, Star, MessageSquare, Share2, MapPin } from "lucide-react";
+import Link from "next/link";
+import { useSession } from "next-auth/react";
 
 export default function SellerProfileClient({ seller }: { seller: any }) {
+  const { data: session } = useSession();
+
   if (!seller) {
     return (
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-8 md:py-12 text-center">
@@ -75,12 +79,24 @@ export default function SellerProfileClient({ seller }: { seller: any }) {
 
         {/* Actions */}
         <div className="flex flex-col sm:flex-row md:flex-col gap-2 sm:gap-3 w-full md:w-auto shrink-0 mt-4 md:mt-0">
-          <Button
-            size="lg"
-            className="w-full sm:w-auto h-12 md:h-14 px-6 sm:px-10 text-xs sm:text-sm"
-          >
-            <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 mr-2" /> Contactar
-          </Button>
+          {session?.user?.id !== seller.id ? (
+            <Link href={`/chat?sellerId=${seller.id}`} className="w-full">
+              <Button
+                size="lg"
+                className="w-full sm:w-auto h-12 md:h-14 px-6 sm:px-10 text-xs sm:text-sm"
+              >
+                <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 mr-2" /> Contactar
+              </Button>
+            </Link>
+          ) : (
+            <Button
+              size="lg"
+              className="w-full sm:w-auto h-12 md:h-14 px-6 sm:px-10 text-xs sm:text-sm bg-gray-400 cursor-not-allowed"
+              disabled
+            >
+              <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5 mr-2" /> Eres tú
+            </Button>
+          )}
           <Button
             variant="outline"
             size="sm"

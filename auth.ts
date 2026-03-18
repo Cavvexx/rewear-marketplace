@@ -58,8 +58,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return token
     },
     async session({ session, token }) {
-      if (session.user) {
+      if (session.user && token.id) {
         session.user.id = token.id as string
+        
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { name: true, avatar: true, bio: true },
+        })
+        
+        if (dbUser) {
+          session.user.name = dbUser.name
+          session.user.image = dbUser.avatar
+        }
       }
       return session
     },

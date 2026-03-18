@@ -6,7 +6,7 @@ import { Send, MoreVertical, ArrowLeft, MessageCircle, ExternalLink } from 'luci
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getConversations, getMessages, sendMessage, getProductById, markMessagesAsRead } from '@/app/actions/messages';
+import { getConversations, getMessages, sendMessage, getProductById, getUserById, markMessagesAsRead } from '@/app/actions/messages';
 
 export default function ChatPage() {
   const router = useRouter();
@@ -65,6 +65,25 @@ export default function ChatPage() {
           });
           setIsChatOpen(true);
         }
+      } else if (sellerId && !productId) {
+        // General chat without specific product - find existing or create new
+        const existingConv = convs.find((c: any) => 
+          c.productId === null && c.otherUserId === sellerId
+        );
+        if (existingConv) {
+          setActiveChat(existingConv);
+          setIsChatOpen(true);
+        } else {
+          const user = await getUserById(sellerId);
+          setActiveChat({
+            productId: null,
+            otherUserId: sellerId,
+            isNew: true,
+            product: null,
+            otherUser: user
+          });
+          setIsChatOpen(true);
+        }
       }
     } catch (error) {
       console.error('Failed to load conversations:', error);
@@ -114,7 +133,13 @@ export default function ChatPage() {
   function getOtherUser(conv: any) {
     if (conv.otherUser) return conv.otherUser;
     if (conv.product?.seller) return conv.product.seller;
-    return { name: 'Unknown', id: conv.otherUserId };
+    return { name: 'Usuario', id: conv.otherUserId };
+  }
+
+  function getChatTitle(conv: any) {
+    if (conv.product?.title) return conv.product.title;
+    if (conv.otherUser?.name) return conv.otherUser.name;
+    return 'Chat General';
   }
 
   if (isLoading || status === 'loading') {
@@ -194,8 +219,8 @@ export default function ChatPage() {
                 <button className="p-2 hover:bg-gray-100 rounded-lg"><MoreVertical size={18}/></button>
               </header>
 
-              {/* Product Banner */}
-              {(activeChat.product || activeChat.isNew) && (
+              {/* Product Banner - Only show if there's a real product */}
+              {activeChat.productId && activeChat.product && (
                 <div className="p-2 sm:p-3 bg-white border-b-2 border-black flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0 pr-2">
                     <Link 
@@ -224,6 +249,25 @@ export default function ChatPage() {
                     >
                       <ExternalLink size={16} />
                     </Link>
+                  </div>
+                </div>
+              )}
+
+              {/* General Chat Banner */}
+              {activeChat.productId === null && (
+                <div className="p-2 sm:p-3 bg-brand/10 border-b-2 border-black flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0 pr-2">
+                    <div className="w-10 h-10 border-2 border-black rounded-md bg-brand flex items-center justify-center shrink-0">
+                      <MessageCircle size={20} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] sm:text-xs font-black uppercase truncate">
+                        Chat General
+                      </p>
+                      <p className="text-xs sm:text-sm font-bold text-gray-600">
+                        Conversación sin producto específico
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}

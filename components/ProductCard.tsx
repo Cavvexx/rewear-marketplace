@@ -1,5 +1,5 @@
 "use client"
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { Heart, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useSession } from 'next-auth/react';
@@ -17,7 +17,7 @@ interface ProductCardProps {
   status?: string; 
 }
 
-export default function ProductCard({ id, title, price, images, image, location, status }: ProductCardProps) {
+function ProductCardComponent({ id, title, price, images, image, location, status }: ProductCardProps) {
   const displayImages = images || (image ? [image] : []);
   const router = useRouter();
   const { data: session, status: sessionStatus } = useSession();
@@ -138,3 +138,5 @@ export default function ProductCard({ id, title, price, images, image, location,
     </div>
   );
 }
+
+export default memo(ProductCardComponent);

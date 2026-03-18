@@ -98,7 +98,7 @@ export default function EditProfile() {
     } else {
       setSuccess('Perfil actualizado correctamente');
       await updateSession({ name: result.user?.name });
-      setTimeout(() => router.push('/profile'), 1500);
+      window.location.href = '/profile';
     }
     setIsSaving(false);
   }
