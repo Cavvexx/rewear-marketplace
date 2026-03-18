@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { getProductBuyers, updateProductStatus } from "@/app/actions/messages";
+import { getProductBuyers, updateProductStatus, finalizePurchase } from "@/app/actions/messages";
 
 export default function ClientProductDetail({ product }: { product: any }) {
   const [selectedImg, setSelectedImg] = useState(0);
@@ -27,6 +27,7 @@ export default function ClientProductDetail({ product }: { product: any }) {
   const [showModal, setShowModal] = useState(false);
   const [selectedBuyer, setSelectedBuyer] = useState<string | null>(null);
   const [isMarkingSold, setIsMarkingSold] = useState(false);
+  const [isFinalizing, setIsFinalizing] = useState(false);
   const [statusType, setStatusType] = useState<'AVAILABLE' | 'RESERVED' | 'SOLD'>('SOLD');
   
   const { data: session } = useSession();
@@ -90,6 +91,24 @@ export default function ClientProductDetail({ product }: { product: any }) {
       setIsMarkingSold(false);
     }
   }
+
+  async function handleFinalizePurchase() {
+    setIsFinalizing(true);
+    try {
+      const result = await finalizePurchase(product.id);
+      if (result.success) {
+        window.location.reload();
+      } else {
+        alert(result.error || 'Failed to finalize purchase');
+      }
+    } catch (error) {
+      console.error('Failed to finalize purchase:', error);
+    } finally {
+      setIsFinalizing(false);
+    }
+  }
+
+  const isBuyer = product.buyerId === session?.user?.id;
 
   const images = product.images?.length > 0 
     ? product.images 
@@ -263,6 +282,22 @@ export default function ClientProductDetail({ product }: { product: any }) {
                 <Button size="lg" className="h-14 sm:h-16 w-full text-sm sm:text-base bg-gray-400 border-2 border-gray-400 cursor-not-allowed" disabled>
                   <Check className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> Producto Vendido
                 </Button>
+              ) : product.status === "RESERVED" && isBuyer ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                  <Button 
+                    size="lg" 
+                    className="h-14 sm:h-16 w-full text-sm sm:text-base bg-black text-white hover:bg-gray-800 border-2 border-black"
+                    onClick={handleFinalizePurchase}
+                    disabled={isFinalizing}
+                  >
+                    <Check className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> {isFinalizing ? 'Finalizando...' : 'Finalizar Compra'}
+                  </Button>
+                  <Link href={`/chat?productId=${product.id}&sellerId=${product.sellerId}`} className="flex-1 flex">
+                    <Button variant="outline" size="lg" className="h-14 sm:h-16 sm:text-lg w-full border-2 border-black">
+                      <MessageCircle className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> Chat
+                    </Button>
+                  </Link>
+                </div>
               ) : product.status === "RESERVED" ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                   <Button size="lg" className="h-14 sm:h-16 w-full text-sm sm:text-base bg-[#facc15] text-black border-2 border-black cursor-not-allowed opacity-70" disabled>

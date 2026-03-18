@@ -186,9 +186,17 @@ export async function updateProductStatus(productId: string, status: string, buy
 
     const previousStatus = product.status;
 
+    // Build update data
+    const updateData: any = { status };
+    
+    // Save buyerId when reserving or selling
+    if (buyerId && (status === "RESERVED" || status === "SOLD")) {
+      updateData.buyerId = buyerId;
+    }
+
     await prisma.product.update({
       where: { id: productId },
-      data: { status } as any,
+      data: updateData,
     });
 
     revalidatePath("/");
@@ -274,5 +282,65 @@ export async function markMessagesAsRead(productId: string, otherUserId: string)
   } catch (error) {
     console.error("Failed to mark messages as read:", error);
     return { error: "Failed to mark messages as read" };
+  }
+}
+
+export async function finalizePurchase(productId: string) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { error: "You must be logged in" };
+  }
+
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id: productId },
+    });
+
+    if (!product) {
+      return { error: "Product not found" };
+    }
+
+    // Only the buyer can finalize the purchase
+    if (product.buyerId !== session.user.id) {
+      return { error: "You can only finalize your own purchase" };
+    }
+
+    await prisma.product.update({
+      where: { id: productId },
+      data: { status: "SOLD" },
+    });
+
+    revalidatePath("/");
+    revalidatePath("/product/" + productId);
+    revalidatePath("/profile");
+
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to finalize purchase:", error);
+    return { error: "Failed to finalize purchase" };
+  }
+}
+
+export async function getPurchasedProducts() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return [];
+  }
+
+  try {
+    const products = await prisma.product.findMany({
+      where: { buyerId: session.user.id },
+      include: {
+        seller: {
+          select: { name: true, avatar: true },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    });
+
+    return products;
+  } catch (error) {
+    console.error("Failed to get purchased products:", error);
+    return [];
   }
 }
