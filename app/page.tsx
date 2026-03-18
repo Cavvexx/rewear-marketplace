@@ -14,6 +14,7 @@ export default async function Home(props: PageProps) {
   const category = typeof searchParams.category === 'string' ? searchParams.category : undefined;
   const minPrice = typeof searchParams.minPrice === 'string' ? Number(searchParams.minPrice) : undefined;
   const maxPrice = typeof searchParams.maxPrice === 'string' ? Number(searchParams.maxPrice) : undefined;
+  const query = typeof searchParams.q === 'string' ? searchParams.q : undefined;
 
   const where: any = {
     status: "AVAILABLE",
@@ -31,6 +32,13 @@ export default async function Home(props: PageProps) {
     if (maxPrice !== undefined) {
       where.price.lte = maxPrice;
     }
+  }
+
+  if (query) {
+    where.OR = [
+      { title: { contains: query, mode: 'insensitive' } },
+      { description: { contains: query, mode: 'insensitive' } },
+    ];
   }
 
   const products = await prisma.product.findMany({

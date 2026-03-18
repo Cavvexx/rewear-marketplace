@@ -36,6 +36,10 @@ export default function CategoryBar() {
 
     const params = new URLSearchParams();
     
+    // Preserve search query
+    const searchQuery = searchParams.get('q');
+    if (searchQuery) params.set('q', searchQuery);
+    
     // Preserve price filters
     const minPrice = searchParams.get('minPrice');
     const maxPrice = searchParams.get('maxPrice');

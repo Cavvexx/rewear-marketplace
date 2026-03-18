@@ -11,12 +11,16 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
   const [isPending, startTransition] = useTransition();
   
   const [range, setRange] = useState(() => [
-    searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : 10,
+    searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : 1,
     searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : 500
   ]);
 
   const updateURL = () => {
     const params = new URLSearchParams();
+    
+    // Preserve search query
+    const searchQuery = searchParams.get('q');
+    if (searchQuery) params.set('q', searchQuery);
     
     const currentCategory = searchParams.get('category');
     if (currentCategory) params.set('category', currentCategory);
@@ -38,7 +42,7 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
   };
 
   const clearFilters = () => {
-    setRange([10, 500]);
+    setRange([1, 500]);
     startTransition(() => {
       router.push('/', { scroll: false });
     });
