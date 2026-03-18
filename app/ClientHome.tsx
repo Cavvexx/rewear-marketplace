@@ -46,7 +46,8 @@ export default function ClientHome({ products }: { products: any[] }) {
                 title={p.title} 
                 price={p.price} 
                 location={p.location}
-                images={p.images} // <-- THIS IS THE CRITICAL FIX
+                images={p.images}
+                status={p.status}
               />
             ))
           )}

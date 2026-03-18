@@ -121,7 +121,8 @@ export default function SellerProfileClient({ seller }: { seller: any }) {
               title={p.title}
               price={p.price}
               location={p.location}
-              images={p.images} /* El arreglo real de Prisma para evitar fotos falsas */
+              images={p.images}
+              status={p.status}
             />
           ))
         )}

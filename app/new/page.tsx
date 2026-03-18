@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Info, AlertTriangle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,7 @@ import { UploadZone } from "@/components/UploadZone";
 import { createProduct } from "@/app/actions/createProduct";
 
 export default function AddListing() {
+  const router = useRouter();
   const [images, setImages] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -23,7 +25,13 @@ export default function AddListing() {
     setError("");
 
     try {
-      await createProduct(null, formData);
+      const result = await createProduct(null, formData);
+      if (result?.success && result.productId) {
+        router.push(`/product/${result.productId}`);
+      } else if (result?.error) {
+        setError(result.error);
+        setIsSubmitting(false);
+      }
     } catch (err: any) {
       setError(err.message || "Failed to create product");
       setIsSubmitting(false);

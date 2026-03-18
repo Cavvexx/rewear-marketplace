@@ -14,7 +14,6 @@ const updateProductSchema = z.object({
   brand: z.string().optional(),
   size: z.string().min(1),
   location: z.string().min(1),
-  status: z.enum(["AVAILABLE", "PENDING", "SOLD"]).optional(),
   images: z.array(z.string()).min(1).max(5),
 });
 
@@ -46,7 +45,6 @@ export async function updateProduct(productId: string, formData: FormData) {
     brand: formData.get("brand"),
     size: formData.get("size"),
     location: formData.get("location"),
-    status: formData.get("status"),
     images: formData.get("images"),
   };
 
@@ -69,7 +67,6 @@ export async function updateProduct(productId: string, formData: FormData) {
       size: validated.size,
       location: validated.location,
       images: validated.images,
-      status: validated.status || "AVAILABLE",
     } as any,
   });
 

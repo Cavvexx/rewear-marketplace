@@ -162,9 +162,6 @@ export default function ProfilePage() {
                 className="w-full h-full object-cover grayscale-0 transition-all duration-300"
                 alt={product.title}
               />
-              <div className="absolute top-2 right-2 sm:top-4 sm:right-4 bg-white border-2 border-black px-2 py-1 font-black text-[9px] sm:text-[10px] uppercase shadow-[2px_2px_0px_black]">
-                {product.status === "AVAILABLE" ? "Activo" : product.status}
-              </div>
             </div>
             
             <div className="p-3 sm:p-4 flex flex-col gap-3 sm:gap-4 flex-1">

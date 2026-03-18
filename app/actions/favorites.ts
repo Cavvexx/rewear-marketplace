@@ -47,7 +47,6 @@ export async function getFavoriteProducts() {
     images: f.product.images,
     size: f.product.size,
     location: f.product.location,
-    status: f.product.status,
     seller: f.product.seller.name,
   })) as any;
 }

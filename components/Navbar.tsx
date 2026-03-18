@@ -2,18 +2,23 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ShoppingBag, Search, PlusCircle, User, Heart, X } from "lucide-react";
+import { ShoppingBag, Search, PlusCircle, User, Heart, X, MessageCircle, Bell } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { useSession } from "next-auth/react";
 import { useAppStore } from "@/lib/store";
 import { getFavorites } from "@/app/actions/favorites";
+import { getUnreadCount } from "@/app/actions/messages";
+import { getUnreadNotificationCount } from "@/app/actions/notifications";
 
 export default function Navbar() {
   const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const { data: session, status } = useSession();
   const { favorites, setFavorites } = useAppStore();
   const searchParams = useSearchParams();
+  // Se mantiene por si lo usas en el futuro, aunque Next.js podría quejarse de que no se usa directamente en este scope
   const callbackUrl = searchParams.get("callbackUrl");
 
   useEffect(() => {
@@ -21,68 +26,119 @@ export default function Navbar() {
       getFavorites().then((favs) => {
         setFavorites(favs);
       });
+      loadCounts();
+      const interval = setInterval(loadCounts, 5000);
+      return () => clearInterval(interval);
     } else if (status === "unauthenticated") {
       setFavorites([]);
+      setUnreadMessages(0);
+      setUnreadNotifications(0);
     }
   }, [status, setFavorites]);
 
+  async function loadCounts() {
+    try {
+      const [msgCount, notifCount] = await Promise.all([
+        getUnreadCount(),
+        getUnreadNotificationCount()
+      ]);
+      setUnreadMessages(msgCount);
+      setUnreadNotifications(notifCount);
+    } catch (error) {
+      console.error("Failed to load counts:", error);
+    }
+  }
+
   return (
-    <nav className="sticky top-0 z-50 bg-white border-b-2 border-black py-4 relative">
-      <div className="max-w-400 mx-auto flex items-center justify-between gap-4 px-4 sm:gap-8 sm:px-6">
+    <nav className="sticky top-0 z-50 bg-white border-b-2 md:border-b-[3px] border-black py-3 sm:py-4 relative">
+      <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-2 sm:gap-6 px-4 sm:px-6">
+        
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2 group shrink-0">
-          <div className="bg-brand border-2 border-black p-1.5 rounded-lg shadow-[3px_3px_0px_black] transition-transform group-active:translate-y-[2px]">
-            <ShoppingBag className="w-5 h-5 sm:w-6 sm:h-6" />
+          <div className="bg-brand border-2 border-black p-1 sm:p-1.5 rounded-lg shadow-[2px_2px_0px_black] sm:shadow-[3px_3px_0px_black] transition-transform group-active:translate-y-[2px]">
+            <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <span className="text-xl sm:text-2xl font-black uppercase italic tracking-tighter">
+          <span className="text-lg sm:text-2xl font-black uppercase italic tracking-tighter">
             REWEAR
           </span>
         </Link>
 
         {/* Desktop Search Bar (Hidden on mobile, visible on md+) */}
         <div className="flex-1 max-w-md relative hidden md:block">
-          <Input placeholder="Buscar joyas..." className="pl-12 w-full" />
-          <Search className="absolute left-4 top-3.5 w-4 h-4 text-gray-400" />
+          <Input placeholder="Buscar piezas..." className="pl-12 w-full h-10 border-2 border-black" />
+          <Search className="absolute left-4 top-3 w-4 h-4 text-gray-400" />
         </div>
 
         {/* Actions Menu */}
-        <div className="flex items-center gap-2 sm:gap-4">
-          {/* Mobile Search Icon (Opens the search overlay) */}
+        <div className="flex items-center gap-1 sm:gap-4 shrink-0">
+          
+          {/* Mobile Search Icon */}
           <button
-            className="md:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95"
+            className="md:hidden p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95"
             onClick={() => setIsMobileSearchOpen(true)}
           >
             <Search className="w-5 h-5" />
           </button>
 
           {/* Sell Button */}
-          <Button variant="default" size="sm" className="px-3 sm:px-4">
+          {/* Mantengo tu anidamiento del Link dentro del Button como solicitaste */}
+          <Button variant="default" size="sm" className="h-8 sm:h-9 px-2 sm:px-4 ml-1 sm:ml-0">
             <Link
               href={session ? "/new" : "/login?callbackUrl=/new"}
-              className="flex items-center gap-2"
+              className="flex items-center gap-1.5"
             >
-              <PlusCircle className="w-5 h-5 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Vender</span>
+              <PlusCircle className="w-4 h-4" />
+              <span className="hidden sm:inline text-sm">Vender</span>
             </Link>
           </Button>
 
-          {/* Profile & Favorites */}
-          <div className="flex items-center gap-1 sm:gap-2 border-l-2 border-black pl-3 sm:pl-4">
+          {/* Profile & Favorites & Messages */}
+          {/* Reduje los márgenes móviles (gap-0.5, pl-2) para acomodar los 4 iconos */}
+          <div className="flex items-center gap-0.5 sm:gap-2 border-l-2 border-black pl-2 sm:pl-4 ml-1 sm:ml-0">
+            
+            {/* Messages */}
+            <Link
+              href="/chat"
+              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95 relative"
+            >
+              <MessageCircle className="w-5 h-5" />
+              {status === "authenticated" && unreadMessages > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 border-2 border-black rounded-full w-4 h-4 sm:w-4 sm:h-4 text-[8px] font-black flex items-center justify-center text-white">
+                  {unreadMessages > 9 ? '9+' : unreadMessages}
+                </span>
+              )}
+            </Link>
+
+            {/* Notifications */}
+            <Link
+              href="/notifications"
+              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95 relative"
+            >
+              <Bell className="w-5 h-5" />
+              {status === "authenticated" && unreadNotifications > 0 && (
+                <span className="absolute -top-1 -right-1 bg-yellow-400 border-2 border-black rounded-full w-4 h-4 sm:w-4 sm:h-4 text-[8px] font-black flex items-center justify-center text-black">
+                  {unreadNotifications > 9 ? '9+' : unreadNotifications}
+                </span>
+              )}
+            </Link>
+
+            {/* Favorites */}
             <Link
               href="/favorites"
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95 relative"
+              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95 relative"
             >
               <Heart className="w-5 h-5" />
               {status === "authenticated" && favorites.length > 0 && (
-                <span className="absolute bottom-6 -right-1 bg-brand border-2 border-black rounded-full w-4 h-4 text-[8px] font-black flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 bg-brand border-2 border-black rounded-full w-4 h-4 sm:w-4 sm:h-4 text-[8px] font-black flex items-center justify-center text-black">
                   {favorites.length}
                 </span>
               )}
             </Link>
 
+            {/* Profile */}
             <Link
               href="/profile"
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95"
+              className="p-1.5 sm:p-2 hover:bg-gray-100 rounded-lg transition-colors active:scale-95"
             >
               <User className="w-5 h-5" />
             </Link>
@@ -92,14 +148,14 @@ export default function Navbar() {
 
       {/* MOBILE SEARCH OVERLAY */}
       {isMobileSearchOpen && (
-        <div className="absolute inset-0 bg-white z-50 flex md:hidden items-center px-4 gap-3 animate-in fade-in zoom-in-95 duration-200">
+        <div className="absolute inset-0 bg-white z-50 flex md:hidden items-center px-4 gap-3 animate-in fade-in zoom-in-95 duration-200 border-b-2 border-black">
           <div className="relative flex-1">
             <Input
               autoFocus
-              placeholder="Buscar joyas..."
-              className="pl-10 w-full"
+              placeholder="Buscar piezas..."
+              className="pl-10 w-full border-2 border-black h-10"
             />
-            <Search className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-gray-400" />
           </div>
           <button
             onClick={() => setIsMobileSearchOpen(false)}

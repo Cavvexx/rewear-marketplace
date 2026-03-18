@@ -17,8 +17,11 @@ model User {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  products  Product[]
-  favorites Favorite[]
+  products    Product[]
+  favorites   Favorite[]
+  sentMessages    Message[] @relation("SentMessages")
+  receivedMessages Message[] @relation("ReceivedMessages")
+  notifications Notification[]
 }
 
 enum Role {
@@ -28,7 +31,7 @@ enum Role {
 }
 
 model Product {
-  id          String        @id @default(cuid())
+  id          String      @id @default(cuid())
   title       String
   description String
   price       Float
@@ -38,18 +41,19 @@ model Product {
   brand       String?
   size        String
   location    String
-  status      ProductStatus @default(AVAILABLE)
+  status      String      @default("AVAILABLE")
 
   sellerId    String
-  seller      User          @relation(fields: [sellerId], references: [id])
+  seller      User        @relation(fields: [sellerId], references: [id])
 
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
 
-  favorites  Favorite[]
+  favorites   Favorite[]
+  messages    Message[]
 
   @@index([sellerId])
-  @@index([category, status])
+  @@index([category])
   @@index([createdAt(sort: Desc)])
 }
 
@@ -62,6 +66,36 @@ model Favorite {
   createdAt DateTime @default(now())
 
   @@unique([userId, productId])
+  @@index([userId])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  content     String
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  senderId    String
+  sender      User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiverId  String
+  receiver    User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+  createdAt   DateTime @default(now())
+
+  @@index([productId])
+  @@index([senderId])
+  @@index([receiverId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  message   String
+  productId String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
   @@index([userId])
 }
 
@@ -79,10 +113,4 @@ enum Condition {
   LIKE_NEW
   GOOD
   FAIR
-}
-
-enum ProductStatus {
-  AVAILABLE
-  PENDING
-  SOLD
 }

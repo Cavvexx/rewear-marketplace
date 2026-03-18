@@ -2,73 +2,82 @@
 
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
-import { redirect } from "next/navigation";
-import { z } from "zod";
-
-const productSchema = z.object({
-  title: z.string().min(3, "Title must be at least 3 characters").max(100),
-  description: z.string().min(10, "Description must be at least 10 characters").max(1000),
-  price: z.coerce.number().min(1, "Price must be at least 1"),
-  category: z.enum(["TOPS", "BOTTOMS", "OUTERWEAR", "DRESSES", "SHOES", "ACCESSORIES"]),
-  condition: z.enum(["NEW", "LIKE_NEW", "GOOD", "FAIR"]),
-  brand: z.string().optional(),
-  size: z.string().min(1, "Size is required"),
-  location: z.string().min(1, "Location is required"),
-  images: z.array(z.string()).min(1, "At least 1 image is required").max(5, "Maximum 5 images allowed"),
-});
+import { revalidatePath } from "next/cache";
 
 export async function createProduct(prevState: any, formData: FormData) {
   const session = await auth();
   
-  if (!session?.user) {
-    redirect("/login");
+  if (!session?.user?.id) {
+    return { error: "You must be logged in to create a product" };
   }
 
   try {
-    const rawData = {
-      title: formData.get("title"),
-      description: formData.get("description"),
-      price: formData.get("price"),
-      category: formData.get("category"),
-      condition: formData.get("condition"),
-      brand: formData.get("brand"),
-      size: formData.get("size"),
-      location: formData.get("location"),
-      images: formData.get("images"),
-    };
+    const imagesStr = formData.get("images") as string;
+    let images: string[] = [];
+    
+    try {
+      images = imagesStr ? JSON.parse(imagesStr) : [];
+    } catch {
+      images = [];
+    }
 
-    const imagesJson = rawData.images ? JSON.parse(rawData.images as string) : [];
+    const title = formData.get("title") as string;
+    const description = formData.get("description") as string;
+    const price = parseFloat(formData.get("price") as string);
+    const category = formData.get("category") as string;
+    const condition = formData.get("condition") as string;
+    const brand = (formData.get("brand") as string) || null;
+    const size = formData.get("size") as string;
+    const location = formData.get("location") as string;
 
-    const validated = productSchema.parse({
-      ...rawData,
-      images: imagesJson,
-    });
+    if (!title || title.length < 3) {
+      return { error: "Title must be at least 3 characters" };
+    }
+    if (!description || description.length < 10) {
+      return { error: "Description must be at least 10 characters" };
+    }
+    if (!price || price < 1) {
+      return { error: "Price must be at least 1" };
+    }
+    if (!category) {
+      return { error: "Category is required" };
+    }
+    if (!condition) {
+      return { error: "Condition is required" };
+    }
+    if (!size) {
+      return { error: "Size is required" };
+    }
+    if (!location) {
+      return { error: "Location is required" };
+    }
+    if (!images || images.length < 1) {
+      return { error: "At least 1 image is required" };
+    }
 
     const product = await prisma.product.create({
       data: {
-        title: validated.title,
-        description: validated.description,
-        price: validated.price,
-        category: validated.category,
-        condition: validated.condition,
-        brand: validated.brand || null,
-        size: validated.size,
-        location: validated.location,
-        images: validated.images,
+        title,
+        description,
+        price,
+        category: category as any,
+        condition: condition as any,
+        brand,
+        size,
+        location,
+        images,
         sellerId: session.user.id,
-        status: "AVAILABLE",
       } as any,
     });
 
-    redirect(`/product/${product.id}`);
+    revalidatePath("/");
+    revalidatePath("/profile");
+    
+    return { success: true, productId: product.id };
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return {
-        error: error.issues[0].message,
-      };
-    }
+    console.error("Create product error:", error);
     return {
-      error: "Failed to create product",
+      error: "Failed to create product: " + (error as Error).message,
     };
   }
 }

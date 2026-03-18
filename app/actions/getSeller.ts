@@ -9,7 +9,6 @@ export async function getSellerByUsername(username: string) {
     },
     include: {
       products: {
-        where: { status: "AVAILABLE" },
         orderBy: { createdAt: "desc" },
       },
     },
