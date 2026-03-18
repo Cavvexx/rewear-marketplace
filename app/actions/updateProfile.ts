@@ -2,6 +2,7 @@
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { revalidatePath } from "next/cache";
 
 export async function getCurrentUser() {
   const session = await auth();
@@ -45,6 +46,9 @@ export async function updateProfile(formData: FormData) {
       },
     });
 
+    revalidatePath("/profile");
+    revalidatePath("/");
+
     return { success: true, user: updatedUser };
   } catch (error) {
     console.error("Failed to update profile:", error);
@@ -65,6 +69,9 @@ export async function updateAvatar(avatarUrl: string) {
         avatar: avatarUrl,
       },
     });
+
+    revalidatePath("/profile");
+    revalidatePath("/");
 
     return { success: true, user: updatedUser };
   } catch (error) {

@@ -310,6 +310,17 @@ export async function finalizePurchase(productId: string) {
       data: { status: "SOLD" },
     });
 
+    // Notify seller that the product was purchased
+    await prisma.notification.create({
+      data: {
+        userId: product.sellerId,
+        type: "SOLD",
+        message: `Tu artículo "${product.title}" ha sido comprado. ¡Felicidades!`,
+        productId: product.id,
+        link: `/product/${product.id}`,
+      },
+    });
+
     revalidatePath("/");
     revalidatePath("/product/" + productId);
     revalidatePath("/profile");
