@@ -6,7 +6,7 @@ import { Send, MoreVertical, ArrowLeft, MessageCircle, ExternalLink } from 'luci
 import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getConversations, getMessages, sendMessage, getProductById, getUserById, markMessagesAsRead } from '@/app/actions/messages';
+import { getConversations, getMessages, sendMessage, getProductById, getUserById, markMessagesAsRead, getUnreadCountPerConversation } from '@/app/actions/messages';
 
 export default function ChatPage() {
   const router = useRouter();
@@ -20,6 +20,7 @@ export default function ChatPage() {
   const [newMessage, setNewMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const productId = searchParams.get('productId');
@@ -30,6 +31,8 @@ export default function ChatPage() {
       router.push('/login');
     } else if (status === 'authenticated') {
       loadConversations();
+      const convInterval = setInterval(loadConversations, 10000);
+      return () => clearInterval(convInterval);
     }
   }, [status, router]);
 
@@ -47,8 +50,13 @@ export default function ChatPage() {
 
   async function loadConversations() {
     try {
-      const convs = await getConversations();
+      const [convs, unread] = await Promise.all([
+        getConversations(),
+        getUnreadCountPerConversation()
+      ]);
+      
       setConversations(convs as any[]);
+      setUnreadCounts(unread);
       
       if (productId && sellerId) {
         const existingConv = convs.find((c: any) => c.productId === productId);
@@ -173,6 +181,8 @@ export default function ChatPage() {
             ) : (
               conversations.map((conv: any, i: number) => {
                 const otherUser = getOtherUser(conv);
+                const convKey = `${conv.productId || 'general'}-${conv.otherUserId}`;
+                const unread = unreadCounts[convKey] || 0;
                 return (
                   <div 
                     key={conv.productId + '-' + otherUser.id}
@@ -181,9 +191,16 @@ export default function ChatPage() {
                   >
                     <div className="flex justify-between items-start mb-1">
                       <p className="font-black uppercase text-xs truncate pr-2">{otherUser.name || 'Usuario'}</p>
-                      <span className="text-[9px] font-bold text-gray-500 shrink-0">
-                        {conv.lastMessage?.createdAt ? formatTime(conv.lastMessage.createdAt) : ''}
-                      </span>
+                      <div className="flex items-center gap-1">
+                        {unread > 0 && (
+                          <span className="bg-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full">
+                            {unread > 9 ? '9+' : unread}
+                          </span>
+                        )}
+                        <span className="text-[9px] font-bold text-gray-500 shrink-0">
+                          {conv.lastMessage?.createdAt ? formatTime(conv.lastMessage.createdAt) : ''}
+                        </span>
+                      </div>
                     </div>
                     <p className="text-[10px] font-bold text-gray-600 uppercase truncate leading-none mt-1">
                       {conv.lastMessage?.content || 'Sin mensajes'}

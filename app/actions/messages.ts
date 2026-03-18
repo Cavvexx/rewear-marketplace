@@ -135,6 +135,35 @@ export async function getConversations() {
   }
 }
 
+export async function getUnreadCountPerConversation() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return {};
+  }
+
+  try {
+    const messages = await prisma.message.groupBy({
+      by: ['productId', 'senderId'],
+      where: {
+        receiverId: session.user.id,
+        readAt: null,
+      },
+      _count: true,
+    });
+
+    const unreadMap: Record<string, number> = {};
+    for (const msg of messages) {
+      const key = `${msg.productId || 'general'}-${msg.senderId}`;
+      unreadMap[key] = (unreadMap[key] || 0) + msg._count;
+    }
+
+    return unreadMap;
+  } catch (error) {
+    console.error("Failed to get unread counts:", error);
+    return {};
+  }
+}
+
 export async function getMessages(productId: string | null, otherUserId: string) {
   const session = await auth();
   if (!session?.user?.id) {

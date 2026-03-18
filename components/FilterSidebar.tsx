@@ -1,16 +1,53 @@
 "use client"
-import React, { useState } from 'react';
+import React, { useState, useTransition, useRef } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { X, SlidersHorizontal, MapPin } from "lucide-react";
 
 export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolean, onClose?: () => void }) {
-  const [range, setRange] = useState([10, 500]);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
+  
+  const [range, setRange] = useState(() => [
+    searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : 10,
+    searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : 500
+  ]);
+
+  const updateURL = () => {
+    const params = new URLSearchParams();
+    
+    const currentCategory = searchParams.get('category');
+    if (currentCategory) params.set('category', currentCategory);
+    
+    if (range[0] > 10) params.set('minPrice', range[0].toString());
+    if (range[1] < 500) params.set('maxPrice', range[1].toString());
+    
+    startTransition(() => {
+      router.push(`/?${params.toString()}`, { scroll: false });
+    });
+  };
+
+  const handleMinChange = (value: number) => {
+    setRange([Math.min(value, range[1] - 10), range[1]]);
+  };
+
+  const handleMaxChange = (value: number) => {
+    setRange([range[0], Math.max(value, range[0] + 10)]);
+  };
+
+  const clearFilters = () => {
+    setRange([10, 500]);
+    startTransition(() => {
+      router.push('/', { scroll: false });
+    });
+    onClose?.();
+  };
 
   return (
     <aside className={`
       w-full flex flex-col gap-8 p-6 
-      /* On mobile, it fills the screen and scrolls. On desktop, it's a sticky card */
       ${isMobile ? 'h-full overflow-y-auto bg-[#f8f9fa]' : 'lg:w-[280px] bg-white border-2 border-black shadow-[6px_6px_0px_black] rounded-xl lg:sticky lg:top-24'}
     `}>
       {/* Header */}
@@ -18,7 +55,6 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
         <h2 className="flex items-center gap-2 font-black uppercase italic text-xl">
           <SlidersHorizontal className="w-5 h-5" /> Filtros
         </h2>
-        {/* Mobile Close Button */}
         {isMobile && (
           <button 
             onClick={onClose} 
@@ -39,7 +75,7 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
         </div>
       </div>
 
-      {/* Price Range Slider (Native Dual) */}
+      {/* Price Range Slider */}
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <span className="font-black uppercase text-xs tracking-wider">Rango de Precio</span>
@@ -48,18 +84,21 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
           </span>
         </div>
         
-        {/* The custom dual range slider */}
         <div className="relative h-10 flex items-center">
           <div className="absolute w-full h-2 bg-gray-200 border-2 border-black rounded-full" />
           <input 
             type="range" min="0" max="1000" value={range[0]} 
-            onChange={(e) => setRange([Math.min(Number(e.target.value), range[1]-10), range[1]])}
-            className="absolute w-full appearance-none bg-transparent pointer-events-none z-30 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-black [&::-webkit-slider-thumb]:shadow-[2px_2px_0px_black]" 
+            onChange={(e) => handleMinChange(Number(e.target.value))}
+            onMouseUp={updateURL}
+            onTouchEnd={updateURL}
+            className="absolute w-full appearance-none bg-transparent pointer-events-none z-30 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-black [&::-webkit-slider-thumb]:shadow-[2px_2px_0px_black] cursor-pointer" 
           />
           <input 
             type="range" min="0" max="1000" value={range[1]} 
-            onChange={(e) => setRange([range[0], Math.max(Number(e.target.value), range[0]+10)])}
-            className="absolute w-full appearance-none bg-transparent pointer-events-none z-30 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-black [&::-webkit-slider-thumb]:shadow-[2px_2px_0px_black]" 
+            onChange={(e) => handleMaxChange(Number(e.target.value))}
+            onMouseUp={updateURL}
+            onTouchEnd={updateURL}
+            className="absolute w-full appearance-none bg-transparent pointer-events-none z-30 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:w-5 [&::-webkit-slider-thumb]:h-5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-black [&::-webkit-slider-thumb]:shadow-[2px_2px_0px_black] cursor-pointer" 
           />
         </div>
       </div>
@@ -68,15 +107,20 @@ export default function FilterSidebar({ isMobile, onClose }: { isMobile?: boolea
       <div className="space-y-4 pt-4 border-t-2 border-black/5">
         <span className="font-black uppercase text-xs tracking-wider">Estado</span>
         <div className="grid grid-cols-2 gap-3">
-          <Button variant="outline" size="sm" className="bg-brand">Nuevo</Button>
+          <Button variant="outline" size="sm">Nuevo</Button>
           <Button variant="outline" size="sm">Usado</Button>
         </div>
       </div>
 
-      {/* Apply Button */}
+      {/* Clear Button */}
       <div className="pt-4 mt-auto">
-        <Button className="w-full" size="lg" onClick={onClose}>
-          Aplicar Filtros
+        <Button 
+          variant="outline" 
+          className="w-full" 
+          onClick={clearFilters}
+          disabled={isPending}
+        >
+          {isPending ? 'Limpiando...' : 'Limpiar Filtros'}
         </Button>
       </div>
     </aside>
