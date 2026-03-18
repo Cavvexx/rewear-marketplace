@@ -27,7 +27,7 @@ export default function ClientProductDetail({ product }: { product: any }) {
   const [showModal, setShowModal] = useState(false);
   const [selectedBuyer, setSelectedBuyer] = useState<string | null>(null);
   const [isMarkingSold, setIsMarkingSold] = useState(false);
-  const [statusType, setStatusType] = useState<'RESERVED' | 'SOLD'>('SOLD');
+  const [statusType, setStatusType] = useState<'AVAILABLE' | 'RESERVED' | 'SOLD'>('SOLD');
   
   const { data: session } = useSession();
   const router = useRouter();
@@ -64,6 +64,30 @@ export default function ClientProductDetail({ product }: { product: any }) {
     } finally {
       setIsMarkingSold(false);
       setShowModal(false);
+    }
+  }
+
+  async function handleUnreserve() {
+    // Filter out the seller from buyers list
+    const otherBuyers = buyers.filter((b: any) => b.id !== session?.user?.id);
+    
+    if (otherBuyers.length === 0) {
+      alert("No hay compradores para notificar");
+      return;
+    }
+    setIsMarkingSold(true);
+    try {
+      // Unreserve - notify only the actual buyer (not the seller)
+      const result = await updateProductStatus(product.id, 'AVAILABLE', otherBuyers[0].id);
+      if (result.success) {
+        window.location.reload();
+      } else {
+        alert(result.error || 'Failed to unreserve');
+      }
+    } catch (error) {
+      console.error('Failed to unreserve:', error);
+    } finally {
+      setIsMarkingSold(false);
     }
   }
 
@@ -191,22 +215,49 @@ export default function ClientProductDetail({ product }: { product: any }) {
 
               {isSeller ? (
                 <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                  <Button 
-                    size="lg" 
-                    className="h-14 sm:h-16 w-full text-sm sm:text-base bg-[#facc15] text-black hover:bg-yellow-500 border-2 border-black"
-                    onClick={() => { setStatusType('RESERVED'); setShowModal(true); }}
-                    disabled={product.status === "SOLD"}
-                  >
-                    <Check className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> Reservar
-                  </Button>
-                  <Button 
-                    size="lg" 
-                    className="h-14 sm:h-16 w-full text-sm sm:text-base bg-black text-white hover:bg-gray-800 border-2 border-black"
-                    onClick={() => { setStatusType('SOLD'); setShowModal(true); }}
-                    disabled={product.status === "SOLD"}
-                  >
-                    <Check className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> Vender
-                  </Button>
+                  {product.status === "RESERVED" ? (
+                    <>
+                      <Button 
+                        size="lg" 
+                        className="h-14 sm:h-16 w-full text-sm sm:text-base bg-red-500 text-white hover:bg-red-600 border-2 border-black"
+                        onClick={async () => {
+                          if (buyers.length > 0) {
+                            await handleUnreserve();
+                          } else {
+                            alert("No hay compradores para notificar");
+                          }
+                        }}
+                      >
+                        <X className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> Quitar Reserva
+                      </Button>
+                      <Button 
+                        size="lg" 
+                        className="h-14 sm:h-16 w-full text-sm sm:text-base bg-black text-white hover:bg-gray-800 border-2 border-black"
+                        onClick={() => { setStatusType('SOLD'); setShowModal(true); }}
+                      >
+                        <Check className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> Vender
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button 
+                        size="lg" 
+                        className="h-14 sm:h-16 w-full text-sm sm:text-base bg-[#facc15] text-black hover:bg-yellow-500 border-2 border-black"
+                        onClick={() => { setStatusType('RESERVED'); setShowModal(true); }}
+                        disabled={product.status === "SOLD"}
+                      >
+                        <Check className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> Reservar
+                      </Button>
+                      <Button 
+                        size="lg" 
+                        className="h-14 sm:h-16 w-full text-sm sm:text-base bg-black text-white hover:bg-gray-800 border-2 border-black"
+                        onClick={() => { setStatusType('SOLD'); setShowModal(true); }}
+                        disabled={product.status === "SOLD"}
+                      >
+                        <Check className="mr-2 w-4 h-4 sm:w-5 sm:h-5" /> Vender
+                      </Button>
+                    </>
+                  )}
                 </div>
               ) : product.status === "SOLD" ? (
                 <Button size="lg" className="h-14 sm:h-16 w-full text-sm sm:text-base bg-gray-400 border-2 border-gray-400 cursor-not-allowed" disabled>

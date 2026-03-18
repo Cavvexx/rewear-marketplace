@@ -60,22 +60,40 @@ export async function getConversations() {
   }
 
   try {
-    const messages = await prisma.$queryRaw<any[]>`
-      SELECT * FROM "Message" 
-      WHERE "senderId" = ${session.user.id} OR "receiverId" = ${session.user.id}
-      ORDER BY "createdAt" DESC
-    `;
+    const messages = await prisma.message.findMany({
+      where: {
+        OR: [
+          { senderId: session.user.id },
+          { receiverId: session.user.id },
+        ],
+      },
+      include: {
+        sender: {
+          select: { id: true, name: true, avatar: true },
+        },
+        receiver: {
+          select: { id: true, name: true, avatar: true },
+        },
+        product: {
+          select: { id: true, title: true, images: true, price: true, sellerId: true },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
 
     const conversationsMap = new Map();
 
-    for (const msg of messages) {
+    for (const msg of messages as any[]) {
       const otherUserId = msg.senderId === session.user.id ? msg.receiverId : msg.senderId;
+      const otherUser = msg.senderId === session.user.id ? msg.receiver : msg.sender;
       const key = `${msg.productId}-${otherUserId}`;
 
       if (!conversationsMap.has(key)) {
         conversationsMap.set(key, {
           productId: msg.productId,
+          product: msg.product,
           otherUserId,
+          otherUser,
           lastMessage: msg,
         });
       }
@@ -166,6 +184,8 @@ export async function updateProductStatus(productId: string, status: string, buy
       return { error: "You can only edit your own products" };
     }
 
+    const previousStatus = product.status;
+
     await prisma.product.update({
       where: { id: productId },
       data: { status } as any,
@@ -175,6 +195,7 @@ export async function updateProductStatus(productId: string, status: string, buy
     revalidatePath("/product/" + productId);
     revalidatePath("/profile");
 
+    // Send notification when reserving or selling
     if (buyerId && (status === "RESERVED" || status === "SOLD")) {
       const message = status === "RESERVED" 
         ? `Tu artículo "${product.title}" ha sido reservado`
@@ -185,6 +206,19 @@ export async function updateProductStatus(productId: string, status: string, buy
           userId: buyerId,
           type: status,
           message,
+          productId: product.id,
+          link: `/product/${product.id}`,
+        },
+      });
+    }
+
+    // Send notification when unreserving (RESERVED -> AVAILABLE)
+    if (previousStatus === "RESERVED" && status === "AVAILABLE" && buyerId) {
+      await prisma.notification.create({
+        data: {
+          userId: buyerId,
+          type: "UNRESERVED",
+          message: `Tu artículo "${product.title}" ya no está reservado`,
           productId: product.id,
           link: `/product/${product.id}`,
         },
@@ -208,11 +242,37 @@ export async function getUnreadCount() {
     const count = await prisma.message.count({
       where: {
         receiverId: session.user.id,
+        readAt: null,
       },
     });
     return count;
   } catch (error) {
     console.error("Failed to get unread count:", error);
     return 0;
+  }
+}
+
+export async function markMessagesAsRead(productId: string, otherUserId: string) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    return { error: "You must be logged in" };
+  }
+
+  try {
+    await prisma.message.updateMany({
+      where: {
+        productId,
+        senderId: otherUserId,
+        receiverId: session.user.id,
+        readAt: null,
+      },
+      data: {
+        readAt: new Date(),
+      },
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to mark messages as read:", error);
+    return { error: "Failed to mark messages as read" };
   }
 }

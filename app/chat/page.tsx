@@ -2,10 +2,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import { Send, MoreVertical, ArrowLeft, MessageCircle } from 'lucide-react';
+import { Send, MoreVertical, ArrowLeft, MessageCircle, ExternalLink } from 'lucide-react';
+import Link from 'next/link';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getConversations, getMessages, sendMessage, getProductById } from '@/app/actions/messages';
+import { getConversations, getMessages, sendMessage, getProductById, markMessagesAsRead } from '@/app/actions/messages';
 
 export default function ChatPage() {
   const router = useRouter();
@@ -77,6 +78,11 @@ export default function ChatPage() {
     try {
       const msgs = await getMessages(activeChat.productId, activeChat.otherUserId);
       setMessages(msgs as any[]);
+      
+      // Mark messages as read when opening conversation
+      if (activeChat.otherUserId) {
+        await markMessagesAsRead(activeChat.productId, activeChat.otherUserId);
+      }
     } catch (error) {
       console.error('Failed to load messages:', error);
     }
@@ -192,21 +198,32 @@ export default function ChatPage() {
               {(activeChat.product || activeChat.isNew) && (
                 <div className="p-2 sm:p-3 bg-white border-b-2 border-black flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0 pr-2">
-                    <div className="w-10 h-10 border-2 border-black rounded-md overflow-hidden bg-gray-200 shrink-0">
+                    <Link 
+                      href={`/product/${activeChat.productId}`}
+                      className="w-10 h-10 border-2 border-black rounded-md overflow-hidden bg-gray-200 shrink-0 hover:opacity-80 transition-opacity"
+                    >
                       <img 
                         src={activeChat.product?.images?.[0] || "https://picsum.photos/100"} 
                         className="w-full h-full object-cover" 
                         alt="Item" 
                       />
+                    </Link>
+                    <div className="min-w-0 flex-1">
+                      <Link href={`/product/${activeChat.productId}`} className="hover:text-brand transition-colors">
+                        <p className="text-[10px] sm:text-xs font-black uppercase truncate">
+                          {activeChat.product?.title || 'Producto'}
+                        </p>
+                        <p className="text-xs sm:text-sm font-black italic">
+                          €{activeChat.product?.price?.toFixed(2) || '0.00'}
+                        </p>
+                      </Link>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-[10px] sm:text-xs font-black uppercase truncate">
-                        {activeChat.product?.title || 'Producto'}
-                      </p>
-                      <p className="text-xs sm:text-sm font-black italic">
-                        €{activeChat.product?.price?.toFixed(2) || '0.00'}
-                      </p>
-                    </div>
+                    <Link 
+                      href={`/product/${activeChat.productId}`}
+                      className="p-2 hover:bg-gray-100 rounded-lg border-2 border-black shrink-0"
+                    >
+                      <ExternalLink size={16} />
+                    </Link>
                   </div>
                 </div>
               )}
@@ -216,6 +233,7 @@ export default function ChatPage() {
                 {messages.map((msg: any, i: number) => {
                   const isMe = msg.senderId === session?.user?.id;
                   const senderName = msg.sender?.name || (isMe ? "Tú" : "Usuario");
+                  const isRead = msg.readAt !== null;
                   return (
                     <div 
                       key={msg.id || i} 
@@ -227,6 +245,11 @@ export default function ChatPage() {
                         </p>
                       )}
                       <p className="font-bold text-[11px] uppercase tracking-tight">{msg.content}</p>
+                      {isMe && (
+                        <p className="text-[8px] mt-1 opacity-60 text-right">
+                          {isRead ? 'visto ✓✓' : 'enviado'}
+                        </p>
+                      )}
                     </div>
                   );
                 })}
